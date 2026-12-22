@@ -6,6 +6,9 @@ Autonomous Agents and Multiagent Systems (AAMAS 2027)*, Hanoi, Vietnam.
 **Lu Sun** (Tohoku University), **Jiayang Liu** (Nanyang Technological University),
 **Rui Wen** (Institute of Science Tokyo)
 
+Proofs, experimental details and additional results are in the supplementary appendix,
+[CURB_AAMAS2027_supplementary.pdf](CURB_AAMAS2027_supplementary.pdf).
+
 CURB prunes the communication channels of a **trained, frozen** multi-agent policy, with no
 retraining and no evaluation of candidate configurations. It uses only stored trajectories of the
 frozen team:
@@ -54,7 +57,7 @@ python -m venv .venv && source .venv/bin/activate     # optional
 pip install -r requirements.txt
 ```
 
-Tested with Python 3.12, PyTorch 2.2, NumPy 1.26, SciPy 1.14.
+Tested with Python 3.12 on PyTorch 2.2 / NumPy 1.26 / SciPy 1.14 and on PyTorch 2.16 / NumPy 2.5 / SciPy 1.18.
 
 ## 2. Quick start: the small-scale demo
 
@@ -140,6 +143,10 @@ The return certificates test one frozen path from the lightest pruning downward 
 failure, so extra points cost nothing. `fine_budgets` therefore puts one-channel steps before the usual
 budgets.
 
+The paired test needs an environment that can repeat its noise copy by copy, whatever the actions
+(`BatchedEnv.make_replayable`). All environments of this repository can, except StarCraft II. For your own
+environment, implement that method or use `paired=False`; paired rollouts are refused otherwise.
+
 ```bash
 python scripts/demo_certificates.py                # about 15 s on CPU
 ```
@@ -202,7 +209,7 @@ out = run_curb(inst, gate_cap=1.5)           # transmitted channels' gates stay 
 
 ```python
 from curb.stage0.common import Instance, SEARCH, CERT
-from curb.method import run_curb, run_curb_plus, set_virtual_basis
+from curb.method import run_curb, run_curb_plus
 from curb.certify import certify_operating_points
 
 # frozen team + disjoint search / certification splits of stored trajectories
@@ -211,7 +218,7 @@ inst = Instance('hallway_ov', 'tarmac', 0, n_episodes=20000, device='cpu', virtu
 # CURB: regime rule -> V-rule -> greedy path with closed-form repair -> TV refinement -> C2
 out = run_curb(inst)                  # {'config', 'V_star', 'points': one dict per budget}
 # CURB+ instead (from the V = 2 basis): the receiver's learned prediction in the repair span
-#   set_virtual_basis(inst, 2); out = run_curb_plus(inst)   # adds 'installed', 'r2_pred', 'r2_basis'
+#   out = run_curb_plus(inst)         # adds 'installed', 'r2_pred', 'r2_basis'
 gates = [p['g'] for p in out['points']]
 
 # certify the whole family on the held-out split
@@ -242,7 +249,8 @@ environment is seeded by the instance, the policy's actions by PyTorch's global 
 Each point gives the kept fraction (`beta`), the removed channels (`S`), the action type chosen by
 C2 (`action_type`), and the repaired gate vector `g`. Gates are in the basis the instance carries
 on return: V* virtual coordinates for CURB, and for CURB+ (when installed) the basis with the
-learned prediction. Certify and evaluate them before changing the basis.
+learned prediction. Certify and evaluate them before the next `run_curb`, `run_curb_plus` or `propose` on
+the same instance, which start again from the V = 2 basis.
 
 ## 6. Repository structure
 
@@ -252,6 +260,8 @@ CURB/
 ├── requirements.txt
 ├── LICENSE
 ├── CITATION.cff
+├── THIRD_PARTY_NOTICES.md
+├── CURB_AAMAS2027_supplementary.pdf   supplementary appendix of the paper
 ├── checkpoints/hallway_ov/  pretrained demo teams: tarmac_s0, magic2_s0, rtarmac_s0
 ├── scripts/
 │   ├── demo.py              small-scale end-to-end demo (see Quick start)
@@ -297,8 +307,10 @@ CURB/
 ## 7. Tests
 
 ```bash
-python -m pytest curb/tests -q          # 181 tests, 1-2 min on CPU
+python -m pytest curb/tests -q          # 194 tests, 1-2 min on CPU
 ```
+
+Six of them compare with a convex solver and are skipped unless the optional package `cvxpy` is installed.
 
 The tests check, among others:
 - the closed-form repair and the Schur cost against brute force;
@@ -312,10 +324,20 @@ The tests check, among others:
 - the regime rule;
 - that the per-receiver first-order score reduces to the pooled one on single-receiver sets;
 - legal-action masking;
+- that paired rollouts see the same noise in every arm, copy by copy;
 - that CURB+'s learned coordinate reads only the receiver's own history and leaves the policy
   unchanged at gate value zero.
 
-## 8. Scope of this release
+## 8. Settings of the paper, and scope of this release
+
+| setting | where |
+|---|---|
+| environments and training budgets | `curb/config.py`, `ENVS` |
+| ridge scale, split, confidence level | `curb/config.py`, `PROTOCOL` |
+| temperature grid (1, 2, 4, 8, 16) | `curb/weights.py`, `select_temperature` |
+| regime threshold on the action entropy (0.05) | `curb/select.py`, `TAU_H` |
+| budget grid, V-rule threshold (0.07), TV refinement (150 Adam steps, rate 0.05) | `curb/method.py` |
+| finer path, clip level (4), indicator threshold | `curb/validation.py` |
 
 **Included:** the method and everything needed to run it on any of the environments above, plus
 small-scale demos.
@@ -325,14 +347,13 @@ small-scale demos.
 - the job queue used to run them;
 - the statistical reporting scripts;
 - the train-time baselines that retrain the team (budget-aware training, learned schedulers);
-- the full set of trained checkpoints.
+- the full set of trained checkpoints, with their gate paths and per-run results.
 
 **Notes:**
 - Code comments refer to the results of the paper by name (for example, "the closed-form
   projection repair" or "the path certificate"), not by number.
-- Third-party code: `curb/envs/_ic3net_traffic_helper.py` is vendored unchanged from IC3Net (MIT
-  License; see the header of that file). The IC3Net predator–prey and traffic-junction settings
-  follow MAGIC's published scripts.
+- Third-party code: `curb/envs/_ic3net_traffic_helper.py` is copied unchanged from IC3Net. The settings of the
+  IC3Net predator–prey and traffic junction follow MAGIC's published scripts.
 
 ## 9. Citation
 
@@ -351,5 +372,6 @@ small-scale demos.
 
 ## 10. License
 
-MIT, see [LICENSE](LICENSE). `curb/envs/_ic3net_traffic_helper.py` comes from
-[IC3Net](https://github.com/IC3Net/IC3Net), also under the MIT License.
+The code is released under the MIT License, see [LICENSE](LICENSE). One file comes from
+[IC3Net](https://github.com/IC3Net/IC3Net), also under the MIT License; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
