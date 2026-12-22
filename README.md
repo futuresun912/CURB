@@ -190,6 +190,10 @@ therefore lets six proposers (`curb.proposers.METHODS`) compete per budget in on
 rollout, and certifies the winner on fresh data. This step does execute candidate configurations, unlike
 CURB itself.
 
+The search for recurrent teams replays every stored history for every channel at each removal step, so its
+cost grows quickly with the number of channels and the episode length. The paper uses it with up to 20
+channels; a small CPU run on `tj_medium` (90 channels, 40 steps) had not finished after 8 minutes.
+
 CURB+, the gate cap and link-failure repair are implemented for one-round teams only.
 `stored_data_validation` also covers two-round teams, but not recurrent ones. Anything unsupported raises
 `NotImplementedError`.
