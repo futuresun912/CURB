@@ -267,6 +267,9 @@ CURB/
 ├── THIRD_PARTY_NOTICES.md
 ├── CURB_AAMAS2027_supplementary.pdf   supplementary appendix of the paper
 ├── checkpoints/hallway_ov/  pretrained demo teams: tarmac_s0, magic2_s0, rtarmac_s0
+├── results/                 per-run results and gate paths of the paper (see results/README.md)
+│   ├── summarize.py         recompute the published tables from these files
+│   └── replay.py            replay released gate vectors on the demo teams
 ├── scripts/
 │   ├── demo.py              small-scale end-to-end demo (see Quick start)
 │   ├── demo_certificates.py return certificates and link failures (Section 4.1, 4.3)
@@ -343,15 +346,16 @@ The tests check, among others:
 | budget grid, V-rule threshold (0.07), TV refinement (150 Adam steps, rate 0.05) | `curb/method.py` |
 | finer path, clip level (4), indicator threshold | `curb/validation.py` |
 
-**Included:** the method and everything needed to run it on any of the environments above, plus
-small-scale demos.
+**Included:** the method and everything needed to run it on any of the environments above, small-scale
+demos, and the per-run results and gate paths of the paper. `python results/summarize.py` recomputes the
+published tables from them in a few seconds; [results/README.md](results/README.md) describes the files and
+lists the few gate paths that were not stored.
 
 **Not included**, as it is not needed to understand or run the method:
 - the large-scale experiment drivers (hundreds of policies, every baseline, every ablation);
 - the job queue used to run them;
-- the statistical reporting scripts;
 - the train-time baselines that retrain the team (budget-aware training, learned schedulers);
-- the full set of trained checkpoints, with their gate paths and per-run results.
+- the full set of trained checkpoints (only the three demo teams are included).
 
 **Notes:**
 - Code comments refer to the results of the paper by name (for example, "the closed-form
