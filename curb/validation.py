@@ -15,7 +15,8 @@ stopping at the first failure, so the whole path is covered at level ``eta`` wit
 ``certified_validation_rollouts(..., paired=True)``
     As above when the simulator can replay initial states and noise: every configuration sees the same
     initial states and random stream, and the bound is on the mean per-episode *difference*, which
-    needs fewer episodes.
+    needs fewer episodes when pairing reduces the variance. Environments state whether they support it
+    (``BatchedEnv.make_replayable``); StarCraft II does not.
 
 A finer path (``fine_budgets``) costs nothing in this order of testing and makes light pruning
 certifiable where the first coarse step is already too costly.
@@ -63,7 +64,7 @@ def fixed_sequence(bounds, tol):
     """Index of the last point certified by fixed-sequence testing (-1: none)."""
     last = -1
     for k, U in enumerate(bounds):
-        if U > tol:
+        if not U <= tol:               # also stops at a NaN bound
             break
         last = k
     return last
@@ -87,13 +88,19 @@ def paired_certified_validation(R0, Rk_list, g_min, g_max, eta, tol):
     return fixed_sequence(bounds, tol), bounds
 
 
-def first_episode_returns(env_name, policy, gate, vgate, n_copies, env_seed, roll_seed, device='cpu'):
+def first_episode_returns(env_name, policy, gate, vgate, n_copies, env_seed, roll_seed, device='cpu', paired=False):
     """Discounted return of the first episode of each of ``n_copies`` environment copies.
 
-    The environment, its random stream and the action noise depend only on the two seeds, so two calls
-    with the same seeds give paired episodes. Using one episode per copy keeps the pairs i.i.d. and does
-    not favour short episodes. Returns (returns, (G_min, G_max), initial observations)."""
+    The environment, its random stream and the action noise depend only on the two seeds. With
+    ``paired=True``, two calls with the same seeds give paired episodes: copy i of both calls sees the same
+    noise whatever the other copies do (``ValueError`` if the environment cannot promise it). One episode
+    per copy keeps the pairs i.i.d. and does not favour short episodes.
+    Returns (returns, (G_min, G_max), initial observations)."""
     env = make_env(env_name, seed=env_seed, batch=n_copies)
+    if paired and not env.make_replayable():
+        if hasattr(env, 'close'):
+            env.close()
+        raise ValueError(f'{env_name}: the simulator cannot replay its noise copy by copy; use paired=False')
     env.rng = np.random.default_rng(roll_seed)
     torch.manual_seed(roll_seed)
     env.reset()
@@ -148,7 +155,7 @@ def rollout_returns(inst, gates, n_episodes=10000, env_seed=None, roll_seed=5160
     for k, g in enumerate([inst.ones()] + list(gates)):
         shift = 0 if paired else 1000003 * k
         r, gb, obs0 = first_episode_returns(inst.env_name, inst.policy, inst.gate_matrix(g), inst.virtual_matrix(g),
-                                            n_episodes, base + shift, roll_seed + shift, inst.device)
+                                            n_episodes, base + shift, roll_seed + shift, inst.device, paired=paired)
         if ref is None:
             ref = obs0
         elif paired and not np.array_equal(ref, obs0):
@@ -161,8 +168,8 @@ def certified_validation_rollouts(inst, points, tolerance=0.1, eta=0.05, n_episo
     """Run and test a path (``points`` as returned by ``run_curb``) at the tolerance ``tolerance * |J0|``.
 
     ``J0`` comes from a separate rollout of the original team (``reference_return``), so the tolerance does
-    not depend on the validation data. Returns a dict with the tested points, their bounds and the certified
-    one (``point``, None if none; ``beta`` = 1 then)."""
+    not depend on the validation data. Returns a dict with the tested points (``points``), one row per tested
+    point (``rows``) and the deepest certified point (``point``, None if none; ``beta`` = 1 then)."""
     pts = path_to_test(points)
     R, (g_min, g_max) = rollout_returns(inst, [p['g'] for p in pts], n_episodes=n_episodes, paired=paired, **kw)
     tol = tolerance * reference_return(inst)
@@ -214,5 +221,5 @@ def validation_indicator(inst, points, beta=0.75):
 def _report(pts, bounds, last, tol, **extra):
     rows = [dict(beta=float(p['beta']), n_removed=int(len(p['S'])), bound=float(U), certified=bool(k <= last))
             for k, (p, U) in enumerate(zip(pts, bounds))]
-    return dict(rows=rows, tolerance=float(tol), last=int(last), point=pts[last] if last >= 0 else None,
+    return dict(points=pts, rows=rows, tolerance=float(tol), last=int(last), point=pts[last] if last >= 0 else None,
                 beta=float(pts[last]['beta']) if last >= 0 else 1.0, **extra)

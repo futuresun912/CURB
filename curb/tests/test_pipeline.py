@@ -75,3 +75,31 @@ def test_gate_cap_stored_data_and_failures(teams):
     assert f['worst'] == f['U_TV'].max() and np.all(f['U_TV'] >= f['D_TV'])
     g = FailureRepair(inst)([3])
     assert g[3] == 0 and not np.allclose(g, inst.gate_of([3]))
+
+
+def test_repeated_calls_start_from_the_same_basis(monkeypatch):
+    """A second ``run_curb`` must not inherit the larger basis that the V-rule chose in the first."""
+    inst = build_instance('hallway_ov', 'tarmac', 0, n_episodes=600, device='cpu')
+    kw = dict(repair_iters=2, budgets=BUDGETS)
+    monkeypatch.setattr('curb.method.v_star', lambda inst, seed=0: 4)
+    first = run_curb(inst, **kw)
+    assert inst.virtual == 4
+    again = run_curb(inst, **kw)
+    assert all(np.allclose(p['g'], q['g']) for p, q in zip(first['points'], again['points']))
+    monkeypatch.setattr('curb.method.v_star', lambda inst, seed=0: 2)
+    small = run_curb(inst, **kw)
+    assert small['V_star'] == inst.virtual == 2 and len(small['points'][0]['g']) == len(inst.chan)
+    run = propose(inst, budgets=BUDGETS, repair_iters=2)
+    assert all(len(p['g']) == len(inst.chan) for pts in run['candidates'].values() for p in pts)
+
+
+def test_report_matches_points_by_gates(teams):
+    """Two budgets may keep the same number of channels with different gates; each keeps its own row."""
+    inst = teams['tarmac']
+    g = inst.gate_of([0])
+    h = g.copy()
+    h[1] = 0.5
+    pts = [dict(beta=11 / 12, target_beta=b, S=np.array([0]), g=v) for b, v in ((0.92, g), (0.83, h), (0.75, h))]
+    rep = certified_validation_rollouts(inst, pts, n_episodes=200)
+    assert len(rep['points']) == len(rep['rows']) == 2
+    assert np.array_equal(rep['points'][0]['g'], g) and np.array_equal(rep['points'][1]['g'], h)

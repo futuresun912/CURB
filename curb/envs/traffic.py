@@ -52,6 +52,9 @@ class TrafficJunction(BatchedEnv):
     def batch(self):
         return self.B
 
+    def make_replayable(self) -> bool:
+        return True                    # every step draws arrays of a fixed shape
+
     def reset(self, mask=None):
         if mask is None:
             mask = np.ones(self.B, dtype=bool)

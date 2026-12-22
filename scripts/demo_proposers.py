@@ -59,12 +59,15 @@ def main():
     spec = inst.env.spec
     U = certify_operating_points([inst.X_values(p['g'], CERT) for p in chosen], a.eta, spec.gamma, spec.r_max).U_TV
     rep = certified_validation_rollouts(inst, chosen, tolerance=a.tolerance, eta=a.eta, n_episodes=a.episodes)
-    row = {x['beta']: x for x in rep['rows']}
+
+    def tested(p):                       # points that repeat an earlier gate vector share its row
+        return next((x for q, x in zip(rep['points'], rep['rows']) if np.array_equal(p['g'], q['g'])), None)
+
     print(f'[3] certificates (eta = {a.eta}; return tolerance {rep["tolerance"]:.3f} = {100 * a.tolerance:.0f}% of |J0|; '
           f'{time.time() - t:.0f}s)')
     print(f'{"beta":>6s}  {"chosen method":18s}{"metric":>8s}{"U^TV":>8s}{"loss bound":>12s}  certified')
     for p, u in zip(chosen, U):
-        x = row.get(float(p['beta']))
+        x = tested(p)
         print(f'{p["beta"]:6.2f}  {p["method"]:18s}{p["validation_metric"]:8.3f}{u:8.3f}'
               + (f'{x["bound"]:12.3f}  {"yes" if x["certified"] else "no"}' if x else f'{"-":>12s}'))
     print(f'licensed down to beta = {rep["beta"]:.2f}; done in {time.time() - t0:.0f}s')

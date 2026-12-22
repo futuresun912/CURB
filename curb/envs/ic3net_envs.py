@@ -86,12 +86,17 @@ class TrafficJunctionIC3(BatchedEnv):
         self.last = np.zeros((B, N), dtype=np.int64)
         self.route_id = np.zeros((B, N), dtype=np.int64)
         self.failed = np.zeros(B, dtype=bool)
+        self.fixed_draws = False
         self.t = np.zeros(B, dtype=np.int64)
         self.reset()
 
     @property
     def batch(self):
         return self.B
+
+    def make_replayable(self) -> bool:
+        self.fixed_draws = True        # see _add_cars; all episodes last max_steps, so no early resets
+        return True
 
     def reset(self, mask=None):
         m = np.ones(self.B, dtype=bool) if mask is None else np.asarray(mask)
@@ -126,17 +131,22 @@ class TrafficJunctionIC3(BatchedEnv):
         return o * self.alive[..., None]
 
     def _add_cars(self):
+        """Arrivals. By default the number of random draws depends on the state; with ``fixed_draws`` (same
+        distribution, another stream) it does not, so that paired rollouts stay aligned."""
         for r in range(self.n_arrival):
             room = self.alive.sum(1) < self.N
             add = room & (self.rng.random(self.B) <= self.add_rate)
-            if not add.any():
+            if not (add.any() or self.fixed_draws):
                 continue
             # a random dead slot per adding batch
             score = np.where(self.alive, -1.0, self.rng.random((self.B, self.N)))
             idx = score.argmax(1)
             b = np.where(add)[0]
             k = idx[b]
-            p_i = self.rng.integers(0, self.per_arrival, size=b.size)
+            if self.fixed_draws:
+                p_i = (self.rng.random(self.B) * self.per_arrival).astype(np.int64)[b]
+            else:
+                p_i = self.rng.integers(0, self.per_arrival, size=b.size)
             self.alive[b, k] = True
             self.route_id[b, k] = p_i + r * self.per_arrival
             self.path[b, k] = r * self.per_arrival + p_i
@@ -207,6 +217,9 @@ class PredatorPreyIC3(BatchedEnv):
     @property
     def batch(self):
         return self.B
+
+    def make_replayable(self) -> bool:
+        return True                    # random only in resets
 
     def reset(self, mask=None):
         m = np.ones(self.B, dtype=bool) if mask is None else np.asarray(mask)

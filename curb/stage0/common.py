@@ -26,7 +26,7 @@ def ckpt_path(env, backbone, seed, head='linear', tag=''):
 def load_frozen(env_name, backbone, seed, head='linear', device='cuda',
                 batch=None, tag=''):
     path = ckpt_path(env_name, backbone, seed, head, tag)
-    ck = torch.load(path, map_location='cpu')
+    ck = torch.load(path, map_location='cpu', weights_only=True)
     meta = ck['meta']
     pol = build(backbone, obs_dim=meta['obs_dim'], n_agents=meta['n_agents'],
                 n_actions=meta['n_actions'], head=head, **meta['backbone_kw'])

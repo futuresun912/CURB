@@ -2,8 +2,11 @@
 import numpy as np
 import pytest
 
+from curb.config import make_env
+from curb.envs.hallway import Hallway
 from curb.trajcert import certified_validation, trajectory_ucb
-from curb.validation import fine_budgets, fixed_sequence, paired_certified_validation, path_to_test
+from curb.validation import (fine_budgets, first_episode_returns, fixed_sequence, paired_certified_validation,
+                             path_to_test)
 
 
 def test_fine_budgets_start_with_single_channels():
@@ -61,3 +64,53 @@ def test_larger_clip_reduces_the_bias_of_the_bound():
     mean = [trajectory_ucb(np.log(pk[a] / p0[a]), reward[a], 0.0, 1.0, 0.05, clip=c)[1] for c in (1.0, 2.0, 4.0)]
     assert mean[0] > mean[1] > mean[2]
     assert abs(mean[2] - (p0 - pk) @ reward) < 5e-3                     # the ratio never exceeds 3
+
+
+def test_nan_bound_is_never_certified():
+    assert fixed_sequence([0.01, float('nan'), 0.01], 0.1) == 0
+
+
+ONE_PER_CLASS = ('hallway_ov', 'lbf', 'mpe_pp', 'traffic', 'spread_n3', 'pp_medium', 'tj_medium', 'tj_hard')
+
+
+@pytest.mark.parametrize('name', ONE_PER_CLASS)
+def test_paired_noise_does_not_depend_on_other_copies(name):
+    """Copy 0 repeats its actions while all other copies act differently: its first episode is unchanged."""
+    def first_episode(others):
+        env = make_env(name, seed=5, batch=16)
+        assert env.make_replayable()
+        env.rng = np.random.default_rng(77)
+        env.reset()
+        A, N = env.spec.n_actions, env.spec.n_agents
+        own, oth = np.random.default_rng(1), np.random.default_rng(others)
+        out = [env._obs()[0].copy()]
+        for _ in range(env.spec.max_steps + 1):
+            a = oth.integers(0, A, (16, N))
+            a[0] = own.integers(0, A, N)
+            obs, r, d, _ = env.step(a)
+            out.append(np.array([r[0]]))
+            if d[0]:
+                return out
+            out.append(obs[0].copy())
+        raise AssertionError('the episode did not end')
+    x, y = first_episode(2), first_episode(3)
+    assert len(x) == len(y) and all(np.array_equal(a, b) for a, b in zip(x, y))
+
+
+def test_paired_rollouts_refuse_an_environment_that_cannot_replay(monkeypatch):
+    noisy = lambda name, seed=0, batch=8: Hallway(chain_lengths=(3, 3), batch=batch, seed=seed, obs_noise=0.1)
+    monkeypatch.setattr('curb.validation.make_env', noisy)
+    with pytest.raises(ValueError, match='paired=False'):
+        first_episode_returns('noisy', None, None, None, 8, 0, 0, paired=True)
+
+
+def test_fixed_draws_keep_the_arrival_process_of_the_traffic_junction():
+    def arrivals(fixed):
+        env = make_env('tj_medium', seed=0, batch=4000)
+        env.fixed_draws = fixed
+        env.rng = np.random.default_rng(3)
+        env.reset()
+        env._add_cars()
+        return env.alive.sum(1).mean(), np.bincount(env.route_id[env.alive], minlength=env.npath) / env.alive.sum()
+    (n0, r0), (n1, r1) = arrivals(False), arrivals(True)
+    assert abs(n0 - n1) < 0.06 and np.abs(r0 - r1).max() < 0.035

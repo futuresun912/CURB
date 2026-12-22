@@ -57,6 +57,9 @@ class SimpleSpread(BatchedEnv):
     def batch(self):
         return self.B
 
+    def make_replayable(self) -> bool:
+        return True                    # random only in resets
+
     def reset(self, mask=None):
         m = np.ones(self.B, dtype=bool) if mask is None else np.asarray(mask)
         n = int(m.sum())

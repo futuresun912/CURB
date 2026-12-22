@@ -48,3 +48,13 @@ class BatchedEnv:
     @property
     def batch(self) -> int:
         raise NotImplementedError
+
+    def make_replayable(self) -> bool:
+        """Prepare for paired (common-random-number) rollouts; True if they are possible.
+
+        True promises: for a fixed random stream, the noise that copy ``i`` sees during its first episode
+        does not depend on the actions of any copy. The per-episode differences of two teams run on the same
+        stream are then i.i.d. across copies, as the paired return certificate requires. It holds when every
+        step draws the same number of random values, except in resets after a first episode. An environment
+        that cannot promise this keeps the default, False, and is certified with ``paired=False``."""
+        return False

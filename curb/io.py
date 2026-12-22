@@ -24,7 +24,7 @@ def save_policy(path, policy, meta: dict):
 
 
 def load_policy(path, builder):
-    ck = torch.load(path, map_location="cpu")
+    ck = torch.load(path, map_location="cpu", weights_only=True)
     pol = builder(ck["meta"])
     pol.load_state_dict(ck["state_dict"])
     pol.eval()

@@ -38,10 +38,12 @@ def propose(inst, budgets=None, repair_iters=150):
 
     ``CURB``: both action types, TV refinement, best type per budget; ``CURB_edge``: single channels only;
     ``CURB_edge_closed``: the same without TV refinement; the other three are single-channel baselines
-    (SparseGPT-style reconstruction, diagonal Fisher, message norm). ``inst`` keeps its V = 2 basis.
+    (SparseGPT-style reconstruction, diagonal Fisher, message norm). All gates are in the V = 2 basis, which
+    ``inst`` carries on return.
     Returns ``{'config', 'budgets', 'candidates': {method: [one point per budget]}}``."""
-    from .method import GRID, c2_points, configure, point_at_or_below, refine_gates
+    from .method import GRID, c2_points, configure, point_at_or_below, refine_gates, reset_basis
     budgets = tuple(b for b in GRID if b < 1.0) if budgets is None else tuple(budgets)
+    reset_basis(inst)
     cfg = configure(inst)
     G_rec = reconstruction_gram(inst)
     paths = {('CURB', at): curb_path(inst, at, score=cfg['score'], repair='projection') for at in ('edge', 'send')}

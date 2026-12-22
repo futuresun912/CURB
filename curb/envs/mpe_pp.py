@@ -48,6 +48,9 @@ class PredatorPrey(BatchedEnv):
     def batch(self):
         return self.B
 
+    def make_replayable(self) -> bool:
+        return True                    # random only in resets
+
     def reset(self, mask=None):
         if mask is None:
             mask = np.ones(self.B, dtype=bool)

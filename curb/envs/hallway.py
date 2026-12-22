@@ -62,6 +62,9 @@ class Hallway(BatchedEnv):
     def batch(self):
         return self.B
 
+    def make_replayable(self) -> bool:
+        return not self.obs_noise      # observation noise is drawn after resets of varying size
+
     def _obs(self):
         # NOTE: the timestep is deliberately *not* observable.  With a clock in
         # the observation a memoryless policy can synchronise arrivals without

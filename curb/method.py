@@ -187,6 +187,12 @@ def set_virtual_basis(inst, V, h_pred=None):
 # ---------------------------------------------------------------------------------------
 # CURB and CURB+
 # ---------------------------------------------------------------------------------------
+def reset_basis(inst):
+    """Back to the V = 2 basis if an earlier call left a larger one (one-round teams)."""
+    if inst.team.affine and inst.virtual != 2:
+        set_virtual_basis(inst, 2)
+
+
 def c2_points(inst, gates_by_type, budgets=GRID):
     """C2: per budget, the action type whose gate has the lower search-split TV."""
     out = []
@@ -231,9 +237,10 @@ def curb_points(inst, cfg, repair_iters=150, types=('edge', 'send'), budgets=GRI
 
 
 def run_curb(inst, seed=0, repair_iters=150, use_v_rule=True, budgets=GRID, gate_cap=None):
-    """CURB: regime rule -> V-rule -> points. ``inst`` must be built with virtual=2;
-    on return it carries the V* basis (gates are in that basis). ``gate_cap`` bounds the
+    """CURB: regime rule -> V-rule -> points. Starts from the V = 2 basis (``reset_basis``);
+    on return ``inst`` carries the V* basis (gates are in that basis). ``gate_cap`` bounds the
     gates of the transmitted channels (one-round teams)."""
+    reset_basis(inst)
     cfg = configure(inst)
     V = v_star(inst, seed) if use_v_rule and inst.team.affine else 2
     if V != 2:
@@ -245,13 +252,14 @@ def run_curb(inst, seed=0, repair_iters=150, use_v_rule=True, budgets=GRID, gate
 def run_curb_plus(inst, seed=0, repair_iters=150, budgets=GRID, h0=H0):
     """CURB+: CURB with the receiver's learned prediction in the repair span.
 
-    ``inst`` must carry the V = 2 basis (call ``set_virtual_basis(inst, 2)`` after ``run_curb``).
+    Starts from the V = 2 basis (``reset_basis``).
     The predictor is fitted on the search split; it is installed (basis: self-message, mean
     aggregate, learned prediction, first principal direction) if its held-out R^2 exceeds the
     fixed basis's R^2 by at least ``h0``; otherwise CURB+ is CURB. On return ``inst`` carries the
     basis the gates are in."""
     if not inst.team.affine:
         raise NotImplementedError('CURB+ is implemented for one-round teams only')
+    reset_basis(inst)
     cfg = configure(inst)
     _, r2_basis = ceiling_and_basis(inst, seed)
     net, r2_pred = fit_h_pred(inst.team, SEARCH, seed=seed)
@@ -265,7 +273,6 @@ def run_curb_plus(inst, seed=0, repair_iters=150, budgets=GRID, h0=H0):
     out.update(installed=installed, r2_pred=float(r2_pred), r2_basis=float(r2_basis),
                n_params=int(sum(p.numel() for p in net.parameters())))
     return out
-
 
 
 # ---------------------------------------------------------------------------------------

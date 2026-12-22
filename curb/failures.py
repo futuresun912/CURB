@@ -3,8 +3,9 @@
 A failed link is a removal the team did not choose. CURB's closed form gives the compensating gates of
 the surviving channels in well under a millisecond, with no evaluation, so the receivers can apply it when
 the failure is detected. Because the repair is a fixed function of the failure set, the whole family of
-sets can be certified in advance on the certification split; the largest bound then covers links that
-fail and recover at any time, as long as no more than ``max_failures`` are down at once.
+sets can be certified in advance on the certification split. The largest bound then also covers links that
+fail and recover during an episode, as long as no more than ``max_failures`` are down at once and the
+failures do not themselves change the environment's transitions or rewards (a transition-neutral signal).
 """
 from __future__ import annotations
 

@@ -234,7 +234,6 @@ PROTOCOL = dict(
     eps_G=1e-12,
     eta=0.05,             # certificate confidence
     split_frac=0.5,       # search : certification, disjoint by episode
-    n_episodes=40000,     # geometric-time samples per split pair
+    n_episodes=20000,     # stored episodes per policy, both halves together
     T_re=1,               # CURB re-anchors every step
-    seeds=8,
 )
