@@ -1,0 +1,50 @@
+{
+  "env": "hallway_ov",
+  "backbone": "rtarmac",
+  "seed": 0,
+  "head": "linear",
+  "tag": "_bptt",
+  "trainer": "ppo_rec",
+  "ent_coef": 0.03,
+  "ent_final": 0.02,
+  "obs_dim": 25,
+  "n_agents": 4,
+  "n_actions": 3,
+  "backbone_kw": {
+    "d_e": 64,
+    "d_m": 32,
+    "d_k": 16
+  },
+  "gamma": 0.9,
+  "r_max": 1.0,
+  "full": {
+    "ret": 0.9661432202822932,
+    "metric": 0.9661432202822932,
+    "ep_len": 4.277259348451401,
+    "n_episodes": 119592
+  },
+  "nocomm": {
+    "ret": 0.005613363863849357,
+    "metric": 0.005613363863849357,
+    "ep_len": 4.9416248804382485,
+    "n_episodes": 103503
+  },
+  "entropy": 0.09725523892790079,
+  "updates": 500,
+  "updates_total": 500,
+  "resume_from": null,
+  "train_seconds": 448.20752334594727,
+  "history": [
+    [
+      400,
+      0.9687001762188471,
+      0.9687001762188471
+    ],
+    [
+      500,
+      0.9658040665434381,
+      0.9658040665434381
+    ]
+  ],
+  "sha256_16": "9b77ea6f2562b3cf"
+}

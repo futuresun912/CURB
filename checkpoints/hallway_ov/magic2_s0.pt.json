@@ -1,0 +1,49 @@
+{
+  "env": "hallway_ov",
+  "backbone": "magic2",
+  "seed": 0,
+  "head": "linear",
+  "tag": "",
+  "ent_coef": 0.03,
+  "ent_final": 0.02,
+  "obs_dim": 25,
+  "n_agents": 4,
+  "n_actions": 3,
+  "backbone_kw": {
+    "d_e": 64,
+    "d_m": 32,
+    "d_k": 16
+  },
+  "gamma": 0.9,
+  "r_max": 1.0,
+  "full": {
+    "ret": 0.9999744619994552,
+    "metric": 0.9999744619994552,
+    "ep_len": 4.354297194225007,
+    "n_episodes": 117472
+  },
+  "nocomm": {
+    "ret": 0.0,
+    "metric": 0.0,
+    "ep_len": 15.981159193875957,
+    "n_episodes": 32005
+  },
+  "entropy": 0.15089429698884488,
+  "updates": 500,
+  "updates_total": 500,
+  "resume_from": null,
+  "train_seconds": 228.12423014640808,
+  "history": [
+    [
+      400,
+      0.9999145591250854,
+      0.9999145591250854
+    ],
+    [
+      500,
+      1.0,
+      1.0
+    ]
+  ],
+  "sha256_16": "2dfdf4240ab337a9"
+}

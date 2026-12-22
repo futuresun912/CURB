@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "CURB: Certified Communication Pruning for Frozen Multi-Agent Policies"
+type: software
+license: MIT
+repository-code: "https://github.com/futuresun912/CURB"
+authors:
+  - given-names: Lu
+    family-names: Sun
+    affiliation: Tohoku University
+  - given-names: Jiayang
+    family-names: Liu
+    affiliation: Nanyang Technological University
+  - given-names: Rui
+    family-names: Wen
+    affiliation: Institute of Science Tokyo
+preferred-citation:
+  type: conference-paper
+  title: "CURB: Certified Communication Pruning for Frozen Multi-Agent Policies"
+  authors:
+    - given-names: Lu
+      family-names: Sun
+    - given-names: Jiayang
+      family-names: Liu
+    - given-names: Rui
+      family-names: Wen
+  collection-title: "Proceedings of the 26th International Conference on Autonomous Agents and Multiagent Systems (AAMAS 2027)"
+  year: 2027
+  conference:
+    name: "AAMAS 2027"
+    city: Hanoi
+    country: VN
+  publisher:
+    name: IFAAMAS

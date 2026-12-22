@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+demo_results.json
+# trained policies: only the demo teams are tracked
+checkpoints/*
+!checkpoints/hallway_ov/
+checkpoints/hallway_ov/*
+!checkpoints/hallway_ov/tarmac_s0.pt
+!checkpoints/hallway_ov/tarmac_s0.pt.json
+!checkpoints/hallway_ov/magic2_s0.pt
+!checkpoints/hallway_ov/magic2_s0.pt.json
+!checkpoints/hallway_ov/rtarmac_s0.pt
+!checkpoints/hallway_ov/rtarmac_s0.pt.json
